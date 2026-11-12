@@ -19,6 +19,11 @@ PopupWindow {
     property date today: new Date()
     property int viewYear: root.today.getFullYear()
     property int viewMonth: root.today.getMonth()
+    property bool analyticsShown: false
+    property string selectedAnalyticsDay: ""
+    property var analytics: ({})
+    property string analyticsError: ""
+    property bool analyticsLoading: false
 
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
     readonly property bool hasTrack: root.player !== null && (root.player.trackTitle || "") !== ""
@@ -54,6 +59,42 @@ PopupWindow {
         }
         root.viewMonth = m;
         root.viewYear = y;
+        root.selectedAnalyticsDay = "";
+        if (root.analyticsShown)
+            root.refreshAnalytics(false);
+    }
+
+    function analyticsMonth() {
+        return root.viewYear + "-" + String(root.viewMonth + 1).padStart(2, "0");
+    }
+
+    function refreshAnalytics(force) {
+        if (root.analyticsLoading)
+            return;
+        root.analyticsLoading = true;
+        analyticsProc.exec([Quickshell.env("HOME") + "/.config/quickshell/scripts/inferhub_analytics.py", root.analyticsMonth(), force ? "refresh" : "status"]);
+    }
+
+    function amount(value) {
+        return "$" + Number(value || 0).toFixed(4);
+    }
+
+    readonly property var selectedDay: root.selectedAnalyticsDay && root.analytics.days ? root.analytics.days[root.selectedAnalyticsDay] : null
+    readonly property var selectedModels: {
+        if (!root.selectedDay)
+            return [];
+        const models = Object.keys(root.selectedDay.models || {}).map(name => {
+            const model = root.selectedDay.models[name];
+            return { name: name, earnings: model.earnings, requests: model.requests, tokens: model.tokens };
+        });
+        models.sort((a, b) => b.earnings - a.earnings);
+        return models;
+    }
+    readonly property real maxDailyEarnings: {
+        let largest = 0;
+        for (const day of Object.values(root.analytics.days || {}))
+            largest = Math.max(largest, Number(day.earnings || 0));
+        return largest;
     }
 
     // Monday-first offset: JS getDay() is Sunday-based.
@@ -104,6 +145,23 @@ PopupWindow {
         running: true
         repeat: true
         onTriggered: root.today = new Date()
+    }
+
+    Process {
+        id: analyticsProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.analyticsLoading = false;
+                try {
+                    const result = JSON.parse(this.text.trim());
+                    root.analyticsError = result.error || "";
+                    if (!result.error)
+                        root.analytics = result;
+                } catch (e) {
+                    root.analyticsError = "Could not read analytics response";
+                }
+            }
+        }
     }
 
     HyprlandFocusGrab {
@@ -299,7 +357,7 @@ PopupWindow {
             Layout.fillWidth: true
             implicitHeight: 1
             color: Theme.bodyMid
-            visible: root.hasTrack
+            visible: root.hasTrack || root.analyticsShown
         }
 
         RowLayout {
@@ -428,6 +486,221 @@ PopupWindow {
             color: Theme.bodyTop
             font.family: "Inter"
             font.pixelSize: 10
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: Theme.bodyMid
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                Layout.fillWidth: true
+                text: "InferHub analytics"
+                color: Theme.inkDim
+                font.family: "Inter"
+                font.pixelSize: Theme.fontSm
+                font.bold: true
+            }
+
+            Text {
+                text: root.analyticsLoading ? "◌" : "↻"
+                color: refreshAnalyticsMouse.containsMouse ? Theme.accentCyan : Theme.inkFaint
+                font.pixelSize: Theme.fontMd
+                MouseArea {
+                    id: refreshAnalyticsMouse
+                    anchors.fill: parent
+                    anchors.margins: -5
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.refreshAnalytics(true)
+                }
+            }
+
+            Text {
+                text: root.analyticsShown ? "⌃" : "⌄"
+                color: toggleAnalyticsMouse.containsMouse ? Theme.ink : Theme.inkFaint
+                font.pixelSize: Theme.fontMd
+                MouseArea {
+                    id: toggleAnalyticsMouse
+                    anchors.fill: parent
+                    anchors.margins: -5
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.analyticsShown = !root.analyticsShown;
+                        if (root.analyticsShown)
+                            root.refreshAnalytics(false);
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 7
+            visible: root.analyticsShown
+
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    Layout.fillWidth: true
+                    text: "Publisher earnings · " + Qt.formatDate(new Date(root.viewYear, root.viewMonth, 1), "MMMM")
+                    color: Theme.inkFaint
+                    font.family: "Inter"
+                    font.pixelSize: 10
+                }
+                Text {
+                    text: root.amount(Object.values(root.analytics.days || {}).reduce((sum, day) => sum + Number(day.earnings || 0), 0))
+                    color: Theme.accentCyan
+                    font.family: "JetBrainsMono Nerd Font, monospace"
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+            }
+
+            Grid {
+                Layout.alignment: Qt.AlignHCenter
+                columns: 7
+                spacing: 2
+                Repeater {
+                    model: root.cells
+                    delegate: Item {
+                        width: root.cellWidth
+                        height: 31
+                        readonly property string dayKey: modelData > 0 ? root.analyticsMonth() + "-" + String(modelData).padStart(2, "0") : ""
+                        readonly property var dayStats: dayKey && root.analytics.days ? root.analytics.days[dayKey] : null
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            width: 16
+                            height: parent.dayStats && root.maxDailyEarnings > 0 ? Math.max(2, 15 * Number(parent.dayStats.earnings) / root.maxDailyEarnings) : 2
+                            radius: 2
+                            color: root.selectedAnalyticsDay === parent.dayKey ? Theme.accentCyan : (parent.dayStats ? Theme.accent : Theme.bodyTop)
+                        }
+                        Text {
+                            anchors.top: parent.top
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: modelData > 0 ? modelData : ""
+                            color: root.selectedAnalyticsDay === parent.dayKey ? Theme.ink : Theme.inkFaint
+                            font.family: "Inter"
+                            font.pixelSize: 9
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: !!parent.dayStats
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: root.selectedAnalyticsDay = parent.dayKey
+                        }
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: !!root.analyticsError
+                text: root.analyticsError
+                color: Theme.warn
+                wrapMode: Text.Wrap
+                font.family: "Inter"
+                font.pixelSize: 10
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: !root.analyticsError && !root.analyticsLoading && Object.keys(root.analytics.days || {}).length === 0
+                text: "No publisher earnings recorded this month"
+                color: Theme.inkFaint
+                font.family: "Inter"
+                font.pixelSize: 10
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: !!root.selectedDay
+                spacing: 4
+                Text {
+                    Layout.fillWidth: true
+                    text: root.selectedAnalyticsDay + "  ·  " + root.amount(root.selectedDay ? root.selectedDay.earnings : 0)
+                        + "  ·  " + (root.selectedDay ? root.selectedDay.requests : 0) + " earning entries"
+                    color: Theme.inkDim
+                    font.family: "JetBrainsMono Nerd Font, monospace"
+                    font.pixelSize: 10
+                }
+                Repeater {
+                    model: root.selectedModels
+                    delegate: RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.name + "  ·  " + modelData.requests + " entries"
+                            color: Theme.inkFaint
+                            font.family: "Inter"
+                            font.pixelSize: 9
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            text: root.amount(modelData.earnings)
+                            color: Theme.accentCyan
+                            font.family: "JetBrainsMono Nerd Font, monospace"
+                            font.pixelSize: 9
+                        }
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: (root.analytics.providers || []).length > 0
+                text: {
+                    const providers = root.analytics.providers || [];
+                    const enabled = providers.filter(provider => provider.enabled).length;
+                    const models = providers.reduce((sum, provider) => sum + Number(provider.enabledModelCount || 0), 0);
+                    return "Providers  " + enabled + "/" + providers.length + " active  ·  " + models + " model offers"
+                        + "\nMonthly model activity comes from earnings entries; provider model counts are current inventory."
+                }
+                color: Theme.inkFaint
+                wrapMode: Text.Wrap
+                font.family: "Inter"
+                font.pixelSize: 9
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: (root.analytics.models || []).length > 0
+                text: "Provider ask counters are currently zero; monthly activity is counted from earnings ledger entries."
+                color: Theme.warn
+                wrapMode: Text.Wrap
+                font.family: "Inter"
+                font.pixelSize: 9
+            }
+
+            Repeater {
+                model: (root.analytics.models || []).slice(0, 4)
+                delegate: RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Text {
+                        Layout.fillWidth: true
+                        text: modelData.id
+                        color: Theme.inkFaint
+                        font.family: "Inter"
+                        font.pixelSize: 9
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        text: modelData.requests + " all-time req · " + Number(modelData.providers) + " prov"
+                        color: Theme.inkDim
+                        font.family: "JetBrainsMono Nerd Font, monospace"
+                        font.pixelSize: 9
+                    }
+                }
+            }
         }
     }
 
