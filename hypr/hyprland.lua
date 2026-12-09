@@ -73,6 +73,10 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("qs")
   hl.exec_cmd("hypridle") -- dim -> lock -> display off (see hypridle.conf)
   hl.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/scripts/wallpaper.sh restore")
+  -- Hyprland starts Xwayland with no Xauthority cookie, so only users listed
+  -- via xhost may connect to :0. gparted re-execs itself as root with pkexec,
+  -- which otherwise dies with "Authorization required ... cannot open display".
+  hl.exec_cmd("sleep 2; xhost +SI:localuser:root")
 
   -- hl.exec_cmd("nm-applet")
   -- hl.exec_cmd("waybar & hyprpaper & firefox")
