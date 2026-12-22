@@ -32,7 +32,7 @@ GridLayout {
         Layout.fillWidth: true
         implicitHeight: 62
         radius: Theme.radiusSm
-        color: tileMouse.containsMouse ? (tile.danger ? "#312026" : Theme.bodyTop) : Theme.bodyMid
+        color: tileMouse.containsMouse ? (tile.danger ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.18) : Theme.bodyTop) : Theme.bodyMid
         border.color: tileMouse.containsMouse && tile.danger ? Theme.danger : "transparent"
         border.width: Theme.borderWidth
 

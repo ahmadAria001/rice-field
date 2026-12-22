@@ -153,7 +153,7 @@ GridLayout {
                             text: root.wifiSsid
                             font.family: "sans-serif"
                             font.pixelSize: Theme.fontSm
-                            color: root.wifiEnabled ? "#313244" : Theme.inkFaint
+                            color: root.wifiEnabled ? Theme.glass : Theme.inkFaint
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -179,7 +179,7 @@ GridLayout {
                 implicitWidth: 26
                 implicitHeight: 26
                 radius: Theme.radiusSm
-                color: wifiDrillMouse.containsMouse ? (root.wifiEnabled ? "#33000000" : Theme.bodyTop) : "transparent"
+                color: wifiDrillMouse.containsMouse ? (root.wifiEnabled ? Qt.rgba(Theme.edge.r, Theme.edge.g, Theme.edge.b, 0.2) : Theme.bodyTop) : "transparent"
 
                 Text {
                     anchors.centerIn: parent
@@ -251,7 +251,7 @@ GridLayout {
                             text: root.btDevice
                             font.family: "sans-serif"
                             font.pixelSize: Theme.fontSm
-                            color: root.btEnabled ? "#313244" : Theme.inkFaint
+                            color: root.btEnabled ? Theme.glass : Theme.inkFaint
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -277,7 +277,7 @@ GridLayout {
                 implicitWidth: 26
                 implicitHeight: 26
                 radius: Theme.radiusSm
-                color: btDrillMouse.containsMouse ? (root.btEnabled ? "#33000000" : Theme.bodyTop) : "transparent"
+                color: btDrillMouse.containsMouse ? (root.btEnabled ? Qt.rgba(Theme.edge.r, Theme.edge.g, Theme.edge.b, 0.2) : Theme.bodyTop) : "transparent"
 
                 Text {
                     anchors.centerIn: parent
@@ -340,7 +340,7 @@ GridLayout {
                     text: root.nightLightEnabled ? "Warm" : "Off"
                     font.family: "sans-serif"
                     font.pixelSize: Theme.fontSm
-                    color: root.nightLightEnabled ? "#313244" : Theme.inkFaint
+                    color: root.nightLightEnabled ? Theme.glass : Theme.inkFaint
                 }
 
             }
@@ -407,7 +407,7 @@ GridLayout {
                     text: root.caffeineEnabled ? "Awake" : "Off"
                     font.family: "sans-serif"
                     font.pixelSize: Theme.fontSm
-                    color: root.caffeineEnabled ? "#313244" : Theme.inkFaint
+                    color: root.caffeineEnabled ? Theme.glass : Theme.inkFaint
                 }
 
             }
@@ -472,7 +472,7 @@ GridLayout {
                     text: Theme.dndEnabled ? "Silenced" : "Normal"
                     font.family: "sans-serif"
                     font.pixelSize: Theme.fontSm
-                    color: Theme.dndEnabled ? "#313244" : Theme.inkFaint
+                    color: Theme.dndEnabled ? Theme.glass : Theme.inkFaint
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }

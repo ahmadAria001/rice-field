@@ -77,6 +77,10 @@ QtObject {
     // enough to sit in the same cold room.
     property color danger: "#D9667F"
     property color warn: "#C9955E"
+    // The positive counterpart to danger, in the same cold room: a mint pulled
+    // toward her cyan rather than Catppuccin's green, so "available" reads as a
+    // state and not as a highlight. Nothing hard-codes a green outside this file.
+    property color success: "#6FC7A6"
 
     // ===== the hair gradient =====
     // Her colour story is a gradient, not a hue. This is the ONE gradient the

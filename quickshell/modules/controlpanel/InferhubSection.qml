@@ -1,7 +1,6 @@
 import "../../components"
 import "../../theme"
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -114,7 +113,7 @@ Rectangle {
                     implicitWidth: 6
                     implicitHeight: 6
                     radius: 3
-                    color: root.isAvailable ? "#a6e3a1" : Theme.inkFaint
+                    color: root.isAvailable ? Theme.success : Theme.inkFaint
                 }
             }
 

@@ -28,7 +28,7 @@ RowLayout {
                 text: wsId.toString()
                 font.pixelSize: Theme.fontMd
                 font.bold: isActive
-                color: isActive ? "#11111b" : (wsMouse.containsMouse ? Theme.ink : Theme.inkFaint)
+                color: isActive ? Theme.glass : (wsMouse.containsMouse ? Theme.ink : Theme.inkFaint)
             }
 
             MouseArea {

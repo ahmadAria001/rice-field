@@ -15,7 +15,7 @@ Rectangle {
     implicitWidth: 28
     implicitHeight: 28
     radius: Theme.radiusSm
-    color: root.active ? "#312026" : (powerMouse.containsMouse ? "#312026" : Theme.bodyLow)
+    color: root.active ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.18) : (powerMouse.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.18) : Theme.bodyLow)
     border.color: (root.active || powerMouse.containsMouse) ? Theme.danger : Theme.bodyMid
     border.width: Theme.borderWidth
 

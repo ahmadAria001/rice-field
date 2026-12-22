@@ -65,7 +65,7 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: "#80000000" // 50% opacity black backdrop
+            color: Qt.rgba(Theme.edge.r, Theme.edge.g, Theme.edge.b, 0.5)
             opacity: root.shown ? 1.0 : 0.0
 
             Behavior on opacity {

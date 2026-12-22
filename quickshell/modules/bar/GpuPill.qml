@@ -49,7 +49,7 @@ Rectangle {
             return Theme.danger;
 
         if (root.util / 100 >= root.warnAt)
-            return "#f9e2af";
+            return Theme.warn;
 
         return Theme.ink;
     }

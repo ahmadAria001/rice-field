@@ -53,7 +53,7 @@ Rectangle {
             return Theme.danger;
 
         if (root.lowest.percent <= root.warnAt)
-            return "#f9e2af";
+            return Theme.warn;
 
         return Theme.ink;
     }
@@ -230,7 +230,7 @@ Rectangle {
                                 width: parent.width * Math.max(0, Math.min(1, modelData.percent / 100))
                                 height: parent.height
                                 radius: parent.radius
-                                color: modelData.percent <= root.hotAt ? Theme.danger : (modelData.percent <= root.warnAt ? "#f9e2af" : Theme.accent)
+                                color: modelData.percent <= root.hotAt ? Theme.danger : (modelData.percent <= root.warnAt ? Theme.warn : Theme.accent)
                             }
 
                         }

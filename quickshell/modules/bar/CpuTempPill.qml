@@ -28,7 +28,7 @@ Rectangle {
     // number you have to hover to discover, so ramping/floor tint the pill warm and
     // pulse it once on entry.
     readonly property bool guardActive: Thermal.ok && (Thermal.state === "ramping" || Thermal.state === "floor")
-    readonly property color guardColor: Thermal.state === "floor" ? Theme.danger : "#f9e2af"
+    readonly property color guardColor: Thermal.state === "floor" ? Theme.danger : Theme.warn
     // Drives the one-shot pulse; scale is a transform, so it never disturbs the bar
     // layout the way a width or margin animation would.
     property real pulse: 0
@@ -50,7 +50,7 @@ Rectangle {
             return Theme.danger;
 
         if (Thermal.tctl >= root.warnAt)
-            return "#f9e2af";
+            return Theme.warn;
 
         return Theme.ink;
     }

@@ -240,7 +240,7 @@ ColumnLayout {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         height: 24
-                        color: "#cc181825"
+                        color: Qt.rgba(Theme.bodyLow.r, Theme.bodyLow.g, Theme.bodyLow.b, 0.8)
 
                         RowLayout {
                             anchors.fill: parent

@@ -21,7 +21,7 @@ Rectangle {
         text: ""
         font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
         font.pixelSize: Theme.fontXl
-        color: launcherMouse.containsMouse ? Theme.accent : "#89b4fa"
+        color: launcherMouse.containsMouse ? Theme.accentCyan : Theme.accent
     }
 
     MouseArea {

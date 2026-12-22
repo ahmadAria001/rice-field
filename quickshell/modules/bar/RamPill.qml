@@ -46,7 +46,7 @@ Rectangle {
             return Theme.danger;
 
         if (root.fraction >= root.warnAt)
-            return "#f9e2af";
+            return Theme.warn;
 
         return Theme.ink;
     }
