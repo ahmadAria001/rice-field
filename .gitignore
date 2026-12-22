@@ -5,3 +5,4 @@ quickshell/.thumbnails
 *.bak
 clipboard_history.json
 quickshell/clipboard_history.json
+*.bak-*
