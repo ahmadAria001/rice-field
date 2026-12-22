@@ -17,6 +17,9 @@
 #   json      a malformed palette.json silently falls back to the shipped
 #             defaults, so a typo in the palette looks like "the wallpaper script
 #             did not run" rather than like an error.
+#   colours   a hex literal outside Theme.qml is a colour a wallpaper change
+#             cannot reach. There were 22 of them until they were swept into
+#             tokens; without this check the next one goes unnoticed.
 #
 # Usage: quickshell/scripts/check-qml.sh   (cd's to the tree root itself)
 # Exits non-zero if any check fails.
@@ -148,6 +151,18 @@ for qmldir in sorted(root.rglob("qmldir")):
         if path.name not in listed:
             problems.append(f"{path.relative_to(root)}: missing from {qmldir.relative_to(root)}")
 report("qmldir", problems)
+
+# No colour literals outside Theme.qml. The tokens in Theme.qml are the only
+# place a hex belongs; everything else asks for a role.
+problems = []
+hex_re = re.compile(r'#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b')
+for path, text in sources.items():
+    if path == theme_file:
+        continue
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for m in hex_re.finditer(line):
+            problems.append(f"{path.relative_to(root)}:{lineno}: literal {m.group(0)}; use a Theme token")
+report("colours", sorted(set(problems)))
 
 # The palette and motion files are read at startup and their absence or damage
 # is silent, so a parse error has to be caught before it ships.
