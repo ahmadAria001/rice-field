@@ -424,6 +424,8 @@ hl.window_rule({
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
 -- Settings: motion control today, the place for anything else that needs a switch
 hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("qs ipc call settings toggle"))
+-- Toolkit: one-off jobs such as compressing media for a Discord upload limit
+hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("qs ipc call toolkit toggle"))
 
 -----------------------------------------------------
 ---- SCREENSHOTS ----

@@ -7,6 +7,7 @@ import "modules/lock"
 import "modules/notifications"
 import "modules/overview"
 import "modules/settings"
+import "modules/toolkit"
 import "theme"
 
 ShellRoot {
@@ -34,6 +35,9 @@ ShellRoot {
     }
 
     Settings {
+    }
+
+    Toolkit {
     }
 
 }
