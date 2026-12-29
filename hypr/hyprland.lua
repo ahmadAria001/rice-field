@@ -439,3 +439,8 @@ hl.bind("CTRL + Print", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshel
 
 -- Fullscreen
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/scripts/screenshot.sh screen"))
+
+-- Extract modes: region -> OCR text, region -> QR payload, point -> pixel colour
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/scripts/screenshot.sh ocr"))
+hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/scripts/screenshot.sh qr"))
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/scripts/screenshot.sh color"))

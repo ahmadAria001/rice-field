@@ -1,6 +1,7 @@
 import "../../theme"
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
@@ -18,6 +19,7 @@ GridLayout {
     signal openWallpapers()
     signal openWifi()
     signal openBluetooth()
+    signal openCapture()
 
     function refreshNetwork() {
         netProc.exec(["sh", "-c", "echo WIFI:$(nmcli -t -f WIFI g 2>/dev/null); echo SSID:$(nmcli -t -f active,ssid dev wifi 2>/dev/null | grep '^yes:' | cut -d: -f2)"]);
@@ -510,56 +512,88 @@ GridLayout {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 10
-            spacing: 10
+            anchors.leftMargin: 10
+            anchors.rightMargin: 6
+            spacing: 8
 
-            Text {
-                text: "󰄀"
-                font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
-                font.pixelSize: Theme.fontXl
-                color: Theme.accent
-            }
-
-            ColumnLayout {
+            // Clickable capture area (icon + text)
+            Item {
                 Layout.fillWidth: true
-                spacing: 1
+                Layout.fillHeight: true
 
-                Text {
-                    text: "Screenshot"
-                    font.family: "sans-serif"
-                    font.pixelSize: Theme.fontMd
-                    font.bold: true
-                    color: Theme.ink
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 8
+
+                    Text {
+                        text: "󰄀"
+                        font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
+                        font.pixelSize: Theme.fontXl
+                        color: Theme.accent
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+
+                        Text {
+                            text: "Screenshot"
+                            font.family: "sans-serif"
+                            font.pixelSize: Theme.fontMd
+                            font.bold: true
+                            color: Theme.ink
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: "Capture area"
+                            font.family: "sans-serif"
+                            font.pixelSize: Theme.fontSm
+                            color: Theme.inkFaint
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                    }
                 }
 
-                Text {
-                    text: "Capture area"
-                    font.family: "sans-serif"
-                    font.pixelSize: Theme.fontSm
-                    color: Theme.inkFaint
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                }
+                MouseArea {
+                    id: screenshotMouse
 
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        screenshotTimer.restart();
+                        root.requestClose();
+                    }
+                }
             }
 
-        }
+            // Drill-down button to the rest of the capture modes
+            Rectangle {
+                implicitWidth: 26
+                implicitHeight: 26
+                radius: Theme.radiusSm
+                color: screenshotDrillMouse.containsMouse ? Theme.bodyTop : "transparent"
 
-        MouseArea {
-            id: screenshotMouse
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰅂"
+                    font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
+                    font.pixelSize: Theme.fontMd
+                    color: Theme.inkFaint
+                }
 
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                root.requestClose();
-                if (typeof controlPanel !== "undefined" && controlPanel)
-                    controlPanel.visible = false;
+                MouseArea {
+                    id: screenshotDrillMouse
 
-                screenshotTimer.start();
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openCapture()
+                }
             }
         }
 

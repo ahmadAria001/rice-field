@@ -77,6 +77,7 @@ PopupWindow {
         if (controlPanel.currentView === "wifi") return wifiView.implicitHeight;
         if (controlPanel.currentView === "bluetooth") return btView.implicitHeight;
         if (controlPanel.currentView === "power") return powerView.implicitHeight;
+        if (controlPanel.currentView === "capture") return captureView.implicitHeight;
         return mainView.implicitHeight;
     }
     property real windowHeight: targetHeight
@@ -279,6 +280,8 @@ PopupWindow {
                                 return "Bluetooth Devices";
                             if (controlPanel.currentView === "power")
                                 return "Power";
+                            if (controlPanel.currentView === "capture")
+                                return "Capture";
                             return "";
                         }
                         font.family: "JetBrainsMono Nerd Font, sans-serif"
@@ -358,6 +361,7 @@ PopupWindow {
                     if (controlPanel.currentView === "wifi") return wifiView.implicitHeight;
                     if (controlPanel.currentView === "bluetooth") return btView.implicitHeight;
                     if (controlPanel.currentView === "power") return powerView.implicitHeight;
+                    if (controlPanel.currentView === "capture") return captureView.implicitHeight;
                     return mainView.implicitHeight;
                 }
 
@@ -412,6 +416,7 @@ PopupWindow {
                             onOpenWallpapers: controlPanel.navigateTo("wallpapers")
                             onOpenWifi: controlPanel.navigateTo("wifi")
                             onOpenBluetooth: controlPanel.navigateTo("bluetooth")
+                            onOpenCapture: controlPanel.navigateTo("capture")
                         }
 
                         MediaSection {}
@@ -596,6 +601,36 @@ PopupWindow {
 
                     PowerOptions {
                         id: powerView
+                        width: parent.width
+                        onRequestClose: controlPanel.close()
+                    }
+                }
+
+                // View 8: Capture (screenshots + OCR, QR, colour pick)
+                Item {
+                    id: captureWrapper
+                    width: parent.width
+                    height: captureView.implicitHeight
+                    property bool isActive: controlPanel.currentView === "capture"
+                    visible: isActive || opacity > 0.001
+                    opacity: isActive ? 1.0 : 0.0
+                    x: isActive ? 0 : controlPanel.viewOffset
+
+                    Behavior on opacity {
+                        SequentialAnimation {
+                            PauseAnimation { duration: captureWrapper.isActive ? 50 : 0 }
+                            NumberAnimation {
+                                duration: captureWrapper.isActive ? Theme.animNormal : 100
+                                easing.type: Theme.easeEntrance
+                            }
+                        }
+                    }
+                    Behavior on x {
+                        NumberAnimation { duration: Theme.animView; easing.type: Theme.easeView }
+                    }
+
+                    CaptureSection {
+                        id: captureView
                         width: parent.width
                         onRequestClose: controlPanel.close()
                     }
