@@ -33,6 +33,7 @@ PanelWindow {
     property var logLines: []
     property string previewSource: ""
     property string previewPending: ""
+    property string page: "compress"
 
     readonly property string compressScript: Quickshell.shellDir + "/scripts/compress.sh"
     readonly property string scanScript: Quickshell.shellDir + "/scripts/toolkit_scan.py"
@@ -336,12 +337,73 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
-                Text {
-                    text: "COMPRESS"
-                    color: Theme.inkFaint
-                    font.family: "monospace"
-                    font.pixelSize: Theme.fontSm
-                    font.letterSpacing: 1.2
+                RowLayout {
+                    spacing: 2
+
+                    Rectangle {
+                        id: compressTab
+
+                        readonly property bool isActive: root.page === "compress"
+
+                        implicitWidth: compressTabText.implicitWidth + 20
+                        implicitHeight: 30
+                        radius: Theme.radiusSm
+                        color: compressTabMouse.containsMouse && !isActive ? Theme.bodyTop : "transparent"
+
+                        Text {
+                            id: compressTabText
+
+                            anchors.centerIn: parent
+                            text: "COMPRESS"
+                            color: compressTab.isActive ? Theme.accent : (compressTabMouse.containsMouse ? Theme.ink : Theme.inkFaint)
+                            font.family: "monospace"
+                            font.pixelSize: Theme.fontSm
+                            font.letterSpacing: 1.2
+                        }
+
+                        MouseArea {
+                            id: compressTabMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.page = "compress"
+                        }
+
+                    }
+
+                    Rectangle {
+                        id: devTab
+
+                        readonly property bool isActive: root.page === "dev"
+
+                        implicitWidth: devTabText.implicitWidth + 20
+                        implicitHeight: 30
+                        radius: Theme.radiusSm
+                        color: devTabMouse.containsMouse && !isActive ? Theme.bodyTop : "transparent"
+
+                        Text {
+                            id: devTabText
+
+                            anchors.centerIn: parent
+                            text: "DEV TOOLS"
+                            color: devTab.isActive ? Theme.accent : (devTabMouse.containsMouse ? Theme.ink : Theme.inkFaint)
+                            font.family: "monospace"
+                            font.pixelSize: Theme.fontSm
+                            font.letterSpacing: 1.2
+                        }
+
+                        MouseArea {
+                            id: devTabMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.page = "dev"
+                        }
+
+                    }
+
                 }
 
             }
@@ -353,6 +415,7 @@ PanelWindow {
                 radius: 0
                 opacity: 0.5
                 fadeTo: "end"
+                visible: root.page === "compress"
             }
 
             // Height follows the taller column rather than being pinned: the
@@ -360,6 +423,7 @@ PanelWindow {
             // height made it paint past the bottom of the window.
             RowLayout {
                 Layout.fillWidth: true
+                visible: root.page === "compress"
                 spacing: 16
 
                 // Left: the files waiting to be compressed. Pinned to the top:
@@ -708,6 +772,13 @@ PanelWindow {
 
                 }
 
+            }
+
+            DevTools {
+                id: devTools
+
+                visible: root.page === "dev"
+                Layout.fillWidth: true
             }
 
         }
