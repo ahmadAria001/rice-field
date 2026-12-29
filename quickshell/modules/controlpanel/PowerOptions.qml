@@ -26,8 +26,19 @@ GridLayout {
         required property string glyph
         required property string label
         property bool danger: false
+        // Session actions that end the session need a hold, so a slip of the mouse
+        // cannot restart or power off the machine.
+        property bool hold: false
+        property real holdProgress: 0
+
+        readonly property int holdMs: 800
 
         signal triggered()
+
+        function cancelHold() {
+            holdAnim.stop();
+            tile.holdProgress = 0;
+        }
 
         Layout.fillWidth: true
         implicitHeight: 62
@@ -35,6 +46,18 @@ GridLayout {
         color: tileMouse.containsMouse ? (tile.danger ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.18) : Theme.bodyTop) : Theme.bodyMid
         border.color: tileMouse.containsMouse && tile.danger ? Theme.danger : "transparent"
         border.width: Theme.borderWidth
+
+        Rectangle {
+            id: holdFill
+
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: tile.width * tile.holdProgress
+            radius: Theme.radiusSm
+            color: tile.danger ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.3) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.26)
+            visible: tile.holdProgress > 0
+        }
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -56,6 +79,30 @@ GridLayout {
                 color: tileMouse.containsMouse ? Theme.ink : Theme.inkFaint
             }
 
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                visible: tile.hold
+                text: "hold to confirm"
+                font.family: "sans-serif"
+                font.pixelSize: Theme.fontSm
+                color: Theme.inkFaint
+            }
+
+        }
+
+        NumberAnimation {
+            id: holdAnim
+
+            target: tile
+            property: "holdProgress"
+            from: 0
+            to: 1
+            duration: tile.holdMs
+            easing.type: Easing.Linear
+            onFinished: {
+                tile.holdProgress = 0;
+                tile.triggered();
+            }
         }
 
         MouseArea {
@@ -64,7 +111,19 @@ GridLayout {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: tile.triggered()
+            onPressed: {
+                if (!tile.hold)
+                    return ;
+                tile.holdProgress = 0;
+                holdAnim.restart();
+            }
+            onReleased: tile.cancelHold()
+            onCanceled: tile.cancelHold()
+            onExited: tile.cancelHold()
+            onClicked: {
+                if (!tile.hold)
+                    tile.triggered();
+            }
         }
 
         Behavior on color {
@@ -97,6 +156,7 @@ GridLayout {
     Action {
         glyph: "󰤄"
         label: "Sleep"
+        hold: true
         onTriggered: {
             root.requestClose();
             proc.exec(["systemctl", "suspend"]);
@@ -106,6 +166,7 @@ GridLayout {
     Action {
         glyph: "󰑓"
         label: "Restart"
+        hold: true
         onTriggered: {
             root.requestClose();
             proc.exec(["systemctl", "reboot"]);
@@ -116,6 +177,7 @@ GridLayout {
         glyph: ""
         label: "Shut down"
         danger: true
+        hold: true
         onTriggered: {
             root.requestClose();
             proc.exec(["systemctl", "poweroff"]);

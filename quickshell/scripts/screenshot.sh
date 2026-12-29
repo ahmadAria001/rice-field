@@ -8,7 +8,8 @@ MODE="${1:-area}"
 
 # Scratch capture for the extract modes (ocr, qr, color), removed on exit.
 SCRATCH=$(mktemp --suffix=.png)
-trap 'rm -f "$SCRATCH"' EXIT
+UPSCALED="${SCRATCH%.png}-up.png"
+trap 'rm -f "$SCRATCH" "$UPSCALED"' EXIT
 
 # Drop leading and trailing blank lines while keeping the ones in between.
 trim_blank() {
@@ -66,6 +67,13 @@ case "$MODE" in
         # Region -> decoded QR/barcode payload, copied to the clipboard
         select_region
         DATA=$(zbarimg -q --raw "$SCRATCH" 2>/dev/null || true)
+        if [ -z "$DATA" ]; then
+            # A code shown at a non-integer scale can blur its modules past what
+            # zbar reads directly; one crisp upscale recovers it.
+            if magick "$SCRATCH" -colorspace gray -resize 300% -threshold 50% "$UPSCALED" 2>/dev/null; then
+                DATA=$(zbarimg -q --raw "$UPSCALED" 2>/dev/null || true)
+            fi
+        fi
         if [ -z "$DATA" ]; then
             notify-send -a Screenshot -- "No QR Code Found" "No QR code or barcode in that area." &
             exit 0
