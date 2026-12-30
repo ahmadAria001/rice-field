@@ -6,6 +6,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Services.Mpris
 import Quickshell.Wayland
 
 PanelWindow {
@@ -53,6 +55,60 @@ PanelWindow {
     // The same clock the sheen rides, so the line moves as one system, and it
     // stops with the rest of the motion when Theme.motionScale is zero.
     readonly property real idleBreath: 0.5 - 0.5 * Math.cos(Theme.hairPhase * Math.PI * 2)
+
+    // Media-aware hairline: while a player is playing, the two representative
+    // colours from its album art wash over the bar hairline. Nothing runs when no
+    // player is playing; the sample is one short python call per track change.
+    readonly property var playingPlayer: {
+        const list = Mpris.players.values || [];
+        for (let i = 0; i < list.length; i++) {
+            const p = list[i];
+            if (p && p.isPlaying)
+                return p;
+
+        }
+        return null;
+    }
+    readonly property string mediaArt: (barRoot.playingPlayer && barRoot.playingPlayer.trackArtUrl) ? String(barRoot.playingPlayer.trackArtUrl) : ""
+    readonly property string artColorsScript: Quickshell.shellDir + "/scripts/art_colors.py"
+    property color mediaColorA: "transparent"
+    property color mediaColorB: "transparent"
+    property bool mediaReady: false
+    property string requestedArt: ""
+    readonly property real mediaAmount: (barRoot.playingPlayer !== null && barRoot.mediaReady) ? 1 : 0
+
+    function refreshMediaArt() {
+        const art = barRoot.mediaArt;
+        if (art === "") {
+            barRoot.mediaReady = false;
+            barRoot.requestedArt = "";
+            return;
+        }
+        barRoot.requestedArt = art;
+        artColorsProc.exec(["python3", barRoot.artColorsScript, art]);
+    }
+
+    onMediaArtChanged: barRoot.refreshMediaArt()
+    Component.onCompleted: barRoot.refreshMediaArt()
+
+    Process {
+        id: artColorsProc
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (barRoot.requestedArt === "" || barRoot.requestedArt !== barRoot.mediaArt)
+                    return;
+
+                const parts = this.text.trim().split(/\s+/);
+                if (parts.length >= 2) {
+                    barRoot.mediaColorA = parts[0];
+                    barRoot.mediaColorB = parts[1];
+                    barRoot.mediaReady = true;
+                }
+            }
+        }
+
+    }
 
     // A group's slice of the arrival: 0 until `start`, then eased to 1 over `span`.
     function slice(start, span) {
@@ -112,6 +168,9 @@ PanelWindow {
                 return 0;
             }
             pulseOpacity: barRoot.arrived ? 0.055 + 0.035 * barRoot.idleBreath : 0
+            mediaColorA: barRoot.mediaColorA
+            mediaColorB: barRoot.mediaColorB
+            mediaAmount: barRoot.mediaAmount
         }
 
         RowLayout {

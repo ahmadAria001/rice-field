@@ -34,6 +34,11 @@ Rectangle {
     property real pulseOpacity: 0
     property color heatColor: "transparent"
     property real heatAmount: 0
+    // While music plays the hairline takes on the album art's colours: a wash of
+    // the two representative colours over the gradient, faded in by mediaAmount.
+    property color mediaColorA: "transparent"
+    property color mediaColorB: "transparent"
+    property real mediaAmount: 0
 
     // (radius is Rectangle's own; a caller sets it directly)
     antialiasing: true
@@ -60,6 +65,39 @@ Rectangle {
             height: root.height
             radius: root.radius
             antialiasing: true
+
+            // Album-art wash, under the sheen so the travelling highlight still
+            // crosses it. Only present while music plays (mediaAmount > 0).
+            Rectangle {
+                id: mediaWash
+
+                anchors.fill: parent
+                radius: parent.radius
+                visible: root.mediaAmount > 0.001
+                opacity: root.mediaAmount
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop {
+                        position: 0.0
+                        color: root.mediaColorA
+                    }
+
+                    GradientStop {
+                        position: 1.0
+                        color: root.mediaColorB
+                    }
+                }
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.animSlow
+                        easing.type: Theme.easeGeneral
+                    }
+
+                }
+
+            }
 
             // The drift is a sheen that slides along the bar, not an animated
             // gradient stop: Qt does not repaint a Rectangle's gradient when a
