@@ -33,6 +33,9 @@ Rectangle {
     property string pstate: ""
 
     property bool hovered: false
+    // Rolling history for the pill sparkline and the card chart. The push lives
+    // with the other signal updates so the graph and the number never disagree.
+    property var history: []
 
     readonly property bool ok: root.active && root.memTotal > 0
     readonly property real memFraction: root.memTotal > 0 ? Math.max(0, Math.min(1, root.memUsed / root.memTotal)) : 0
@@ -85,6 +88,7 @@ Rectangle {
         root.active = true;
         root.errorText = "";
         root.util = Number(f[1]) || 0;
+        root.pushHistory(root.util / 100);
         root.memUsed = Number(f[2]) || 0;
         root.memTotal = Number(f[3]) || 0;
         root.temp = Number(f[4]) || 0;
@@ -93,6 +97,15 @@ Rectangle {
         root.clk = Number(f[7]) || 0;
         root.clkMax = Number(f[8]) || 0;
         root.pstate = f[9] || "";
+    }
+
+    readonly property int historyLength: 36
+
+    function pushHistory(value) {
+        const v = Math.max(0, Math.min(1, Number(value) || 0));
+        const next = root.history.length >= root.historyLength ? root.history.slice(1) : root.history.slice();
+        next.push(v);
+        root.history = next;
     }
 
     implicitHeight: 28
@@ -116,6 +129,16 @@ Rectangle {
 
     }
 
+    Specular {
+        anchors.fill: parent
+        radius: root.radius
+        size: 70
+        maxOpacity: 0.11
+        active: pillMouse.containsMouse
+        pointerX: pillMouse.mouseX
+        pointerY: pillMouse.mouseY
+    }
+
     RowLayout {
         id: pillLayout
 
@@ -127,6 +150,14 @@ Rectangle {
             font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
             font.pixelSize: Theme.fontMd
             color: root.ok ? root.gpuColor : Theme.inkFaint
+        }
+
+        Sparkline {
+            Layout.preferredWidth: 44
+            Layout.preferredHeight: 12
+            samples: root.history
+            color: root.ok ? root.gpuColor : Theme.inkFaint
+            visible: root.history.length > 1
         }
 
         Text {
@@ -197,6 +228,15 @@ Rectangle {
                         color: Theme.inkFaint
                     }
 
+                }
+
+                Sparkline {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+                    samples: root.history
+                    color: root.ok ? (root.util / 100 >= root.hotAt ? Theme.danger : Theme.accent) : Theme.inkFaint
+                    filled: true
+                    visible: root.ok && root.history.length > 1
                 }
 
                 Rectangle {

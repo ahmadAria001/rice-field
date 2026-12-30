@@ -23,6 +23,9 @@ Rectangle {
     property real swapUsedBytes: 0
     property real swapTotalBytes: 0
     property bool hovered: false
+    // Rolling history for the pill sparkline and the card chart. The push lives
+    // with the other signal updates so the graph and the number never disagree.
+    property var history: []
 
     readonly property bool ok: root.totalBytes > 0
     // 0..1, clamped: the kernel's own figures can drift by a few kB between reads.
@@ -101,7 +104,17 @@ Rectangle {
         // Used is derived from MemAvailable, never from MemFree: see the note at the top.
         if (root.totalBytes > 0 && root.availableBytes > 0)
             root.usedBytes = Math.max(0, root.totalBytes - root.availableBytes);
+        root.pushHistory(root.fraction);
 
+    }
+
+    readonly property int historyLength: 36
+
+    function pushHistory(value) {
+        const v = Math.max(0, Math.min(1, Number(value) || 0));
+        const next = root.history.length >= root.historyLength ? root.history.slice(1) : root.history.slice();
+        next.push(v);
+        root.history = next;
     }
 
     implicitHeight: 28
@@ -125,6 +138,16 @@ Rectangle {
 
     }
 
+    Specular {
+        anchors.fill: parent
+        radius: root.radius
+        size: 70
+        maxOpacity: 0.11
+        active: pillMouse.containsMouse
+        pointerX: pillMouse.mouseX
+        pointerY: pillMouse.mouseY
+    }
+
     RowLayout {
         id: pillLayout
 
@@ -136,6 +159,14 @@ Rectangle {
             font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
             font.pixelSize: Theme.fontMd
             color: root.ok ? root.memColor : Theme.inkFaint
+        }
+
+        Sparkline {
+            Layout.preferredWidth: 44
+            Layout.preferredHeight: 12
+            samples: root.history
+            color: root.memColor
+            visible: root.history.length > 1
         }
 
         Text {
@@ -208,6 +239,15 @@ Rectangle {
                         color: root.ok ? root.memColor : Theme.inkFaint
                     }
 
+                }
+
+                Sparkline {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+                    samples: root.history
+                    color: Theme.accent
+                    filled: true
+                    visible: root.history.length > 1
                 }
 
                 // Used fraction, so the number reads at a glance.

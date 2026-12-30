@@ -28,6 +28,12 @@ Rectangle {
     // the shell reads Theme.hairPhase, so they move as one system instead of
     // drifting out of step the way a per-instance timer would.
     property bool living: true
+    // The bar's hairline breathes when the shell is idle and can turn warm when
+    // thermal-guard is active. Other cards leave these off: their hairline is a
+    // seam, not a signal.
+    property real pulseOpacity: 0
+    property color heatColor: "transparent"
+    property real heatAmount: 0
 
     // (radius is Rectangle's own; a caller sets it directly)
     antialiasing: true
@@ -113,6 +119,25 @@ Rectangle {
                         : Theme.hairStops[2].c
                 }
             }
+
+            // A thermal overlay, not a second gradient: when the guard is active
+            // the warm colour washes over the same rect so the hairline reads hot
+            // without losing its gradient underneath.
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: root.heatColor
+                opacity: root.heatAmount
+            }
+        }
+
+        // The breathing pulse. A soft band that runs the length of the hairline,
+        // wide and slow, so the bar reads as alive while nothing is happening.
+        Rectangle {
+            anchors.fill: parent
+            radius: root.radius
+            color: Theme.ice
+            opacity: root.pulseOpacity
         }
 
     }

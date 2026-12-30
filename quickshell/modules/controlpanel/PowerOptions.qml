@@ -1,3 +1,4 @@
+import "../../components"
 import "../../theme"
 import QtQuick
 import QtQuick.Layouts
@@ -138,6 +139,12 @@ GridLayout {
                 duration: Theme.animFast
             }
 
+        }
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: tileMouse
         }
 
     }

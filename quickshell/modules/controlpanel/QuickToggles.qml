@@ -1,3 +1,4 @@
+import "../../components"
 import "../../theme"
 import QtQuick
 import QtQuick.Layouts
@@ -206,6 +207,12 @@ GridLayout {
                 duration: Theme.animFast
             }
         }
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: wifiMouse
+        }
     }
 
     // Toggle 2: Bluetooth
@@ -304,6 +311,12 @@ GridLayout {
                 duration: Theme.animFast
             }
         }
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: btMouse
+        }
     }
 
     // Toggle 3: Night Light
@@ -371,6 +384,12 @@ GridLayout {
 
         }
 
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: nlMouse
+        }
     }
 
     // Toggle 4: Caffeine / Idle Inhibitor
@@ -434,6 +453,12 @@ GridLayout {
 
         }
 
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: caffMouse
+        }
     }
 
     // Toggle 5: Do Not Disturb
@@ -501,6 +526,12 @@ GridLayout {
 
         }
 
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: dndMouse
+        }
     }
 
     // Toggle 6: Screenshot
@@ -604,6 +635,12 @@ GridLayout {
 
         }
 
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: screenshotMouse
+        }
     }
 
     // Toggle 7: Wallpaper Selector
@@ -677,6 +714,12 @@ GridLayout {
 
         }
 
+
+        Specular {
+            anchors.fill: parent
+            radius: parent.radius
+            mouse: wpMouse
+        }
     }
 
 }

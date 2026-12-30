@@ -20,6 +20,10 @@ Rectangle {
     default property alias content: inner.data
     // Optional accent ring, for focused or highlighted states.
     property bool accented: false
+    // A soft highlight that follows the pointer across the card. The card has no
+    // MouseArea of its own, so a transparent hover area underneath the content
+    // tracks the pointer without blocking clicks on the content above it.
+    property alias specular: spec
     // The hairline along the top edge. On by default; a card that already sits
     // inside a surface with its own rule can turn it off.
     property bool hairline: true
@@ -47,6 +51,35 @@ Rectangle {
         radius: 0
         opacity: 0.34
         fadeTo: "end"
+    }
+
+    // The hover area and the highlight sit below the content in z-order: a
+    // transparent MouseArea declared above the content would swallow clicks that
+    // should reach the card's own buttons.
+    MouseArea {
+        id: hoverArea
+
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        onEntered: {
+            spec.active = true;
+            spec.follow(mouseX, mouseY);
+        }
+        onExited: spec.leave()
+        onPositionChanged: (m) => {
+            if (!spec.active) {
+                spec.active = true;
+            }
+            spec.follow(m.x, m.y);
+        }
+    }
+
+    Specular {
+        id: spec
+
+        anchors.fill: parent
+        radius: root.radius
     }
 
     // The content must be constrained to the card, or nothing inside it can be:

@@ -23,6 +23,9 @@ Rectangle {
     property real load15: 0
     property int cores: 0
     property bool hovered: false
+    // Rolling history for the pill sparkline and the card chart. The push lives
+    // with the other signal updates so the graph and the number never disagree.
+    property var history: []
 
     // Ambient thermal state. The guard doing its job is a system condition, not a
     // number you have to hover to discover, so ramping/floor tint the pill warm and
@@ -73,6 +76,7 @@ Rectangle {
                 const dt = total - root.prevTotal;
                 const di = idle - root.prevIdle;
                 root.load = Math.max(0, Math.min(1, 1 - di / dt));
+                root.pushHistory(root.load);
             }
 
             root.prevTotal = total;
@@ -87,6 +91,15 @@ Rectangle {
             root.load5 = parseFloat(parts[1]);
             root.load15 = parseFloat(parts[2]);
         }
+    }
+
+    readonly property int historyLength: 36
+
+    function pushHistory(value) {
+        const v = Math.max(0, Math.min(1, Number(value) || 0));
+        const next = root.history.length >= root.historyLength ? root.history.slice(1) : root.history.slice();
+        next.push(v);
+        root.history = next;
     }
 
     implicitHeight: 28
@@ -157,6 +170,16 @@ Rectangle {
 
     }
 
+    Specular {
+        anchors.fill: parent
+        radius: root.radius
+        size: 70
+        maxOpacity: 0.11
+        active: pillMouse.containsMouse
+        pointerX: pillMouse.mouseX
+        pointerY: pillMouse.mouseY
+    }
+
     RowLayout {
         id: pillLayout
 
@@ -170,6 +193,14 @@ Rectangle {
             // The glyph carries the guard state; the number below carries the
             // temperature, so the two signals stay separable.
             color: !Thermal.ok ? Theme.inkFaint : (root.guardActive ? root.guardColor : root.tempColor)
+        }
+
+        Sparkline {
+            Layout.preferredWidth: 44
+            Layout.preferredHeight: 12
+            samples: root.history
+            color: root.tempColor
+            visible: root.history.length > 1
         }
 
         Text {
@@ -244,7 +275,17 @@ Rectangle {
 
                 }
 
-                // Load bar, so the number reads at a glance.
+                // Load over the last minute, with the current load bar under it
+                // so the number still reads at a glance.
+                Sparkline {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+                    samples: root.history
+                    color: Theme.accent
+                    filled: true
+                    visible: root.history.length > 1
+                }
+
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 4

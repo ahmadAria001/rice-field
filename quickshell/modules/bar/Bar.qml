@@ -1,6 +1,7 @@
 import "../../components"
 import "../../theme"
 import "../controlpanel"
+import "../thermal"
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -45,6 +46,14 @@ PanelWindow {
     // instead of as three timers that can drift apart.
     property real revealT: 0
 
+    // The arrival is done once revealT settles; after that the hairline switches
+    // from drawing in to breathing.
+    readonly property bool arrived: revealT >= 0.999
+    // 0..1 slow sine, one breath per lap of Theme.hairPhase (about ten seconds).
+    // The same clock the sheen rides, so the line moves as one system, and it
+    // stops with the rest of the motion when Theme.motionScale is zero.
+    readonly property real idleBreath: 0.5 - 0.5 * Math.cos(Theme.hairPhase * Math.PI * 2)
+
     // A group's slice of the arrival: 0 until `start`, then eased to 1 over `span`.
     function slice(start, span) {
         return Math.max(0, Math.min(1, (revealT - start) / span));
@@ -71,7 +80,13 @@ PanelWindow {
         // that is on screen the whole time: on a card the same line is 1px of
         // light you have to go looking for, and the drift is invisible because
         // the card is only open for a few seconds. On the bar it just runs.
+        // The bar's hairline is the one living line on screen. It draws in on
+        // arrival, then breathes while the desktop is idle and warms when the
+        // thermal guard is working; this is not a decorative extra, the line
+        // already exists and now carries a little state.
         HairBar {
+            id: barHair
+
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -83,6 +98,20 @@ PanelWindow {
             opacity: 0.55
             fadeTo: "end"
             progress: barRoot.revealT
+            heatColor: Thermal.state === "floor" ? Theme.danger : Theme.warn
+            heatAmount: {
+                if (!Thermal.ok)
+                    return 0;
+
+                if (Thermal.state === "floor")
+                    return 0.35 + 0.12 * barRoot.idleBreath;
+
+                if (Thermal.state === "ramping")
+                    return 0.22 + 0.08 * barRoot.idleBreath;
+
+                return 0;
+            }
+            pulseOpacity: barRoot.arrived ? 0.055 + 0.035 * barRoot.idleBreath : 0
         }
 
         RowLayout {
