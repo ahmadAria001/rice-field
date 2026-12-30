@@ -348,7 +348,7 @@ PanelWindow {
                         implicitWidth: compressTabText.implicitWidth + 20
                         implicitHeight: 30
                         radius: Theme.radiusSm
-                        color: compressTabMouse.containsMouse && !isActive ? Theme.bodyTop : "transparent"
+                        color: compressTab.isActive ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : (compressTabMouse.containsMouse ? Theme.bodyTop : "transparent")
 
                         Text {
                             id: compressTabText
@@ -380,7 +380,7 @@ PanelWindow {
                         implicitWidth: devTabText.implicitWidth + 20
                         implicitHeight: 30
                         radius: Theme.radiusSm
-                        color: devTabMouse.containsMouse && !isActive ? Theme.bodyTop : "transparent"
+                        color: devTab.isActive ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : (devTabMouse.containsMouse ? Theme.bodyTop : "transparent")
 
                         Text {
                             id: devTabText

@@ -16,6 +16,7 @@ ColumnLayout {
     property bool outputError: false
     property bool copied: false
     property string pendingCopy: ""
+    property real paneOpacity: 1
 
     readonly property var tools: [
         {
@@ -181,6 +182,7 @@ ColumnLayout {
         inputB.text = "";
         root.copied = false;
         root.clearOutput();
+        paneFade.restart();
     }
 
     function copyOutput() {
@@ -587,61 +589,107 @@ ColumnLayout {
 
     // ---- layout -----------------------------------------------------------
 
+    NumberAnimation {
+        id: paneFade
+
+        target: root
+        property: "paneOpacity"
+        from: 0.35
+        to: 1
+        duration: Theme.animNormal
+        easing.type: Theme.easeEntrance
+    }
+
     RowLayout {
         Layout.fillWidth: true
         spacing: 12
 
-        ColumnLayout {
-            Layout.preferredWidth: 160
+        // Left: tool rail on its own well, with an accent bar marking the pick.
+        Rectangle {
+            Layout.preferredWidth: 170
             Layout.alignment: Qt.AlignTop
-            spacing: 4
+            implicitHeight: rail.implicitHeight + 20
+            radius: Theme.radiusSm
+            color: Theme.bodyLow
+            border.color: Theme.rim
+            border.width: Theme.borderWidth
 
-            Repeater {
-                model: root.tools
+            ColumnLayout {
+                id: rail
 
-                delegate: Rectangle {
-                    id: toolRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 10
+                spacing: 2
 
-                    required property var modelData
-                    readonly property bool isSelected: root.tool === modelData.id
+                Text {
+                    Layout.leftMargin: 4
+                    Layout.bottomMargin: 4
+                    text: "TOOLS"
+                    color: Theme.inkFaint
+                    font.family: "monospace"
+                    font.pixelSize: Theme.fontSm
+                    font.letterSpacing: 1.2
+                }
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 32
-                    radius: Theme.radiusSm
-                    color: toolRow.isSelected ? Theme.bodyTop : (toolMouse.containsMouse ? Theme.bodyMid : "transparent")
-                    border.color: toolRow.isSelected ? Theme.accent : "transparent"
-                    border.width: Theme.borderWidth
+                Repeater {
+                    model: root.tools
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 8
+                    delegate: Rectangle {
+                        id: toolRow
 
-                        Text {
-                            text: toolRow.modelData.glyph
-                            font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
-                            font.pixelSize: Theme.fontLg
-                            color: toolRow.isSelected ? Theme.accent : Theme.inkFaint
+                        required property var modelData
+                        readonly property bool isSelected: root.tool === modelData.id
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 32
+                        radius: Theme.radiusSm
+                        color: toolRow.isSelected ? Theme.bodyTop : (toolMouse.containsMouse ? Theme.bodyMid : "transparent")
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            height: 16
+                            radius: 1.5
+                            color: Theme.accent
+                            visible: toolRow.isSelected
                         }
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: toolRow.modelData.label
-                            color: Theme.ink
-                            font.pixelSize: Theme.fontSm
-                            elide: Text.ElideRight
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 8
+                            spacing: 8
+
+                            Text {
+                                text: toolRow.modelData.glyph
+                                font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
+                                font.pixelSize: Theme.fontLg
+                                color: toolRow.isSelected ? Theme.accent : Theme.inkFaint
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: toolRow.modelData.label
+                                color: toolRow.isSelected ? Theme.ink : Theme.inkDim
+                                font.pixelSize: Theme.fontSm
+                                font.bold: toolRow.isSelected
+                                elide: Text.ElideRight
+                            }
+
                         }
 
-                    }
+                        MouseArea {
+                            id: toolMouse
 
-                    MouseArea {
-                        id: toolMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.selectTool(toolRow.modelData.id)
+                        }
 
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selectTool(toolRow.modelData.id)
                     }
 
                 }
@@ -650,33 +698,75 @@ ColumnLayout {
 
         }
 
+        // Right: the active tool, its inputs and the result.
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
-            spacing: 8
+            spacing: 10
+            opacity: root.paneOpacity
 
-            Text {
+            RowLayout {
                 Layout.fillWidth: true
-                text: root.currentTool.hint
-                color: Theme.inkFaint
-                font.pixelSize: Theme.fontSm
-                wrapMode: Text.WordWrap
+                spacing: 10
+
+                Rectangle {
+                    implicitWidth: 36
+                    implicitHeight: 36
+                    radius: Theme.radiusSm
+                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                    border.width: Theme.borderWidth
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.currentTool.glyph
+                        font.family: "MesloLGS Nerd Font, FantasqueSansM Nerd Font, sans-serif"
+                        font.pixelSize: Theme.fontLg
+                        color: Theme.accent
+                    }
+
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.currentTool.label
+                        color: Theme.ink
+                        font.pixelSize: Theme.fontLg
+                        font.bold: true
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.currentTool.hint
+                        color: Theme.inkFaint
+                        font.pixelSize: Theme.fontSm
+                        wrapMode: Text.WordWrap
+                    }
+
+                }
+
             }
 
             Text {
                 visible: root.currentTool.inputs >= 1
-                text: root.currentTool.input1
+                text: root.currentTool.input1.toUpperCase()
                 color: Theme.inkFaint
+                font.family: "monospace"
                 font.pixelSize: Theme.fontSm
+                font.letterSpacing: 1.0
             }
 
             Rectangle {
                 visible: root.currentTool.inputs >= 1
                 Layout.fillWidth: true
-                Layout.preferredHeight: 84
+                Layout.preferredHeight: 86
                 radius: Theme.radiusSm
                 color: Theme.bodyLow
-                border.color: Theme.rim
+                border.color: inputA.activeFocus ? Theme.accent : Theme.rim
                 border.width: Theme.borderWidth
                 clip: true
 
@@ -704,22 +794,36 @@ ColumnLayout {
 
                 }
 
+                Text {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.margins: 10
+                    text: "Paste or type…"
+                    visible: inputA.text === ""
+                    enabled: false
+                    color: Theme.inkFaint
+                    font.family: "monospace"
+                    font.pixelSize: Theme.fontSm
+                }
+
             }
 
             Text {
                 visible: root.currentTool.inputs === 2
-                text: root.currentTool.input2
+                text: root.currentTool.input2.toUpperCase()
                 color: Theme.inkFaint
+                font.family: "monospace"
                 font.pixelSize: Theme.fontSm
+                font.letterSpacing: 1.0
             }
 
             Rectangle {
                 visible: root.currentTool.inputs === 2
                 Layout.fillWidth: true
-                Layout.preferredHeight: 84
+                Layout.preferredHeight: 86
                 radius: Theme.radiusSm
                 color: Theme.bodyLow
-                border.color: Theme.rim
+                border.color: inputB.activeFocus ? Theme.accent : Theme.rim
                 border.width: Theme.borderWidth
                 clip: true
 
@@ -747,6 +851,18 @@ ColumnLayout {
 
                 }
 
+                Text {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.margins: 10
+                    text: "Paste or type…"
+                    visible: inputB.text === ""
+                    enabled: false
+                    color: Theme.inkFaint
+                    font.family: "monospace"
+                    font.pixelSize: Theme.fontSm
+                }
+
             }
 
             RowLayout {
@@ -760,12 +876,14 @@ ColumnLayout {
                         id: actionButton
 
                         required property var modelData
+                        required property int index
+                        readonly property bool primary: index === 0
 
-                        implicitWidth: actionLabel.implicitWidth + 24
+                        implicitWidth: actionLabel.implicitWidth + 28
                         implicitHeight: 30
                         radius: Theme.radiusSm
-                        color: actionMouse.containsMouse ? Theme.bodyTop : Theme.bodyLow
-                        border.color: Theme.rim
+                        color: actionButton.primary ? (actionMouse.containsMouse ? Theme.accentCyan : Theme.accent) : (actionMouse.containsMouse ? Theme.bodyTop : Theme.bodyLow)
+                        border.color: actionButton.primary ? "transparent" : Theme.rim
                         border.width: Theme.borderWidth
 
                         Text {
@@ -773,8 +891,9 @@ ColumnLayout {
 
                             anchors.centerIn: parent
                             text: actionButton.modelData.label
-                            color: Theme.ink
+                            color: actionButton.primary ? Theme.glass : Theme.ink
                             font.pixelSize: Theme.fontMd
+                            font.bold: actionButton.primary
                         }
 
                         MouseArea {
@@ -790,87 +909,134 @@ ColumnLayout {
 
                 }
 
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Rectangle {
-                    id: copyButton
-
-                    implicitWidth: copyLabel.implicitWidth + 24
-                    implicitHeight: 30
-                    radius: Theme.radiusSm
-                    color: copyMouse.containsMouse && root.output !== "" ? Theme.bodyTop : Theme.bodyLow
-                    border.color: Theme.rim
-                    border.width: Theme.borderWidth
-                    opacity: root.output === "" ? 0.5 : 1
-
-                    Text {
-                        id: copyLabel
-
-                        anchors.centerIn: parent
-                        text: root.copied ? "Copied" : "Copy"
-                        color: Theme.ink
-                        font.pixelSize: Theme.fontMd
-                    }
-
-                    MouseArea {
-                        id: copyMouse
-
-                        anchors.fill: parent
-                        enabled: root.output !== ""
-                        hoverEnabled: true
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: root.copyOutput()
-                    }
-
-                }
-
             }
 
+            // Output: a card with its own caption bar, status and copy control.
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 150
+                Layout.preferredHeight: 176
                 radius: Theme.radiusSm
                 color: Theme.bodyLow
                 border.color: Theme.rim
                 border.width: Theme.borderWidth
                 clip: true
 
-                ScrollView {
-                    id: outputScroll
-
+                ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 8
-                    clip: true
-                    contentWidth: availableWidth
-                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                    ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                    spacing: 0
 
-                    TextArea {
-                        id: outputArea
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 12
+                        Layout.rightMargin: 8
+                        Layout.topMargin: 8
+                        Layout.bottomMargin: 6
+                        spacing: 8
 
-                        width: outputScroll.availableWidth
-                        text: root.output
-                        readOnly: true
-                        selectByMouse: true
-                        wrapMode: TextArea.Wrap
-                        font.family: "monospace"
-                        font.pixelSize: Theme.fontSm
-                        color: root.outputError ? Theme.danger : Theme.ink
-                        background: null
+                        Text {
+                            text: "OUTPUT"
+                            color: Theme.inkFaint
+                            font.family: "monospace"
+                            font.pixelSize: Theme.fontSm
+                            font.letterSpacing: 1.2
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            visible: root.output !== ""
+                            text: root.outputError ? "error" : root.output.length + " chars"
+                            color: root.outputError ? Theme.danger : Theme.inkFaint
+                            font.family: "monospace"
+                            font.pixelSize: Theme.fontSm
+                        }
+
+                        Rectangle {
+                            id: copyButton
+
+                            implicitWidth: copyLabel.implicitWidth + 20
+                            implicitHeight: 24
+                            radius: Theme.radiusSm
+                            color: copyMouse.containsMouse && root.output !== "" ? Theme.bodyTop : "transparent"
+                            border.color: Theme.rim
+                            border.width: Theme.borderWidth
+                            opacity: root.output === "" ? 0.45 : 1
+
+                            Text {
+                                id: copyLabel
+
+                                anchors.centerIn: parent
+                                text: root.copied ? "Copied" : "Copy"
+                                color: Theme.ink
+                                font.family: "monospace"
+                                font.pixelSize: Theme.fontSm
+                            }
+
+                            MouseArea {
+                                id: copyMouse
+
+                                anchors.fill: parent
+                                enabled: root.output !== ""
+                                hoverEnabled: true
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: root.copyOutput()
+                            }
+
+                        }
+
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        implicitHeight: 1
+                        color: Theme.rim
+                        opacity: 0.5
+                    }
+
+                    ScrollView {
+                        id: outputScroll
+
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
+                        Layout.bottomMargin: 8
+                        clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        ScrollBar.vertical.policy: ScrollBar.AsNeeded
+
+                        TextArea {
+                            id: outputArea
+
+                            width: outputScroll.availableWidth
+                            text: root.output
+                            readOnly: true
+                            selectByMouse: true
+                            wrapMode: TextArea.Wrap
+                            font.family: "monospace"
+                            font.pixelSize: Theme.fontSm
+                            color: root.outputError ? Theme.danger : Theme.ink
+                            background: null
+                        }
+
                     }
 
                 }
 
                 Text {
                     anchors.fill: parent
-                    anchors.margins: 10
-                    text: "Output appears here"
+                    anchors.margins: 12
+                    anchors.topMargin: 46
+                    text: "Result appears here"
                     visible: root.output === ""
+                    enabled: false
                     color: Theme.inkFaint
                     font.pixelSize: Theme.fontSm
-                    wrapMode: Text.WordWrap
                 }
 
             }
